@@ -147,15 +147,15 @@ function buildEcgGlyphAtlas(spec: PhaseWaveSpec, dpr: number): EcgGlyphAtlas {
 export function formatGenesisEcgBadge(phase: GenesisUiPhase, fillBps = 0): string {
   const pct = formatGenesisFillPct(fillBps);
   if (phase === "pre") return "STANDBY";
-  if (phase === "open_seeking_target") return `● ${pct}% FILLED`;
+  if (phase === "open_seeking_target") return `● ${pct}% TARGET`;
   if (phase === "open_overflow") {
-    return pct > 100 ? `● ${pct}% OVERSUBSCRIBED` : "● 100% · 24H OVERFLOW";
+    return fillBps > 10_000 ? `● ${pct}% OVERSUBSCRIBED` : "● 100% · 24H OVERFLOW";
   }
   if (phase === "awaiting_finalize") {
-    return pct > 0 ? `● FINALIZE · ${pct}%` : "● FINALIZE";
+    return fillBps > 0 ? `● FINALIZE · ${pct}%` : "● FINALIZE";
   }
   if (phase === "finalized") {
-    return pct >= 100 ? `■ SETTLED · ${pct}%` : "■ SETTLED";
+    return fillBps >= 10_000 ? `■ SETTLED · ${pct}%` : "■ SETTLED";
   }
   return "× REFUND OPEN";
 }

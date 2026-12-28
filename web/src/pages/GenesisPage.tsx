@@ -743,7 +743,7 @@ export function GenesisPage() {
           <div className="grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-5 text-center sm:gap-8 sm:pt-6">
             <div className="space-y-1">
               <div className="flex h-4 items-center justify-center text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
-                NODES
+                JOINED
               </div>
               <div className="text-sm font-extrabold text-[var(--fg)] tabular-nums sm:text-2xl">
                 {loadingData ? (
@@ -755,10 +755,8 @@ export function GenesisPage() {
             </div>
 
             <div className="space-y-1">
-              <div className="flex h-4 items-center justify-center gap-1 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
-                <span>ETH</span>
-                <ArrowRightIcon />
-                <span>LP</span>
+              <div className="flex h-4 items-center justify-center text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
+                ETH RAISED
               </div>
               <div className="text-sm font-extrabold whitespace-nowrap text-[var(--fg)] tabular-nums sm:text-2xl">
                 {loadingData ? (
@@ -776,7 +774,7 @@ export function GenesisPage() {
 
             <div className="space-y-1">
               <div className="flex h-4 items-center justify-center text-[11px] font-semibold tracking-wider text-[var(--fg-muted)]">
-                {phase === "finalized" ? "EMITTED" : "FILL"}
+                {phase === "finalized" ? "EMITTED" : "TARGET %"}
               </div>
               <div className="text-sm font-extrabold whitespace-nowrap text-[var(--accent)] tabular-nums sm:text-2xl">
                 {loadingData ? (

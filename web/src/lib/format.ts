@@ -345,12 +345,16 @@ export function computeGenesisUiState(params: {
 }
 
 /**
- * Formats Genesis fillBps into a whole percentage without falsely rounding < 100% (e.g. 9950 bps
- * = 1.99 / 2.00 ETH) up to 100% before the 2 ETH target is actually reached.
+ * Formats Genesis fillBps with 1-decimal precision (e.g. 50 bps -> "0.5", 150 bps -> "1.5")
+ * while flooring below 10_000 bps so < 2 ETH never falsely rounds up to 100%.
  */
-export function formatGenesisFillPct(fillBps: number): number {
-  if (!Number.isFinite(fillBps) || fillBps <= 0) return 0;
-  return fillBps < 10_000 ? Math.floor(fillBps / 100) : Math.round(fillBps / 100);
+export function formatGenesisFillPct(fillBps: number): string {
+  if (!Number.isFinite(fillBps) || fillBps <= 0) return "0.0";
+  if (fillBps < 10_000) {
+    return (Math.floor(fillBps / 10) / 10).toFixed(1);
+  }
+  const tenths = Math.round(fillBps / 10);
+  return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
 }
 
 /** True while a connected wallet's initial on-chain account status is still fetching. */

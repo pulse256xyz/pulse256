@@ -695,8 +695,10 @@ describe("Pulse256 frontend protocol math & cryptography", () => {
 
     // Live ECG badge formatting across all phases & fill milestones
     expect(formatGenesisEcgBadge("pre", 0)).toBe("STANDBY");
-    expect(formatGenesisEcgBadge("open_seeking_target", 8200)).toBe("● 82% FILLED");
+    expect(formatGenesisEcgBadge("open_seeking_target", 150)).toBe("● 1.5% TARGET");
+    expect(formatGenesisEcgBadge("open_seeking_target", 8200)).toBe("● 82.0% TARGET");
     expect(formatGenesisEcgBadge("open_overflow", 10_000)).toBe("● 100% · 24H OVERFLOW");
+    expect(formatGenesisEcgBadge("open_overflow", 10_250)).toBe("● 102.5% OVERSUBSCRIBED");
     expect(formatGenesisEcgBadge("open_overflow", 42_000)).toBe("● 420% OVERSUBSCRIBED");
     expect(formatGenesisEcgBadge("finalized", 25_000)).toBe("■ SETTLED · 250%");
     expect(formatGenesisEcgBadge("failed", 6400)).toBe("× REFUND OPEN");
@@ -1072,18 +1074,20 @@ describe("Pulse256 frontend protocol math & cryptography", () => {
       expect(closedUrl).not.toContain("overflow+live");
     }
 
-    // 3. Shared Genesis fill formatter floors below 10_000 bps (1.99 ETH = 9950 bps -> 99%, never 100%)
-    expect(formatGenesisFillPct(-50)).toBe(0);
-    expect(formatGenesisFillPct(Number.NaN)).toBe(0);
-    expect(formatGenesisFillPct(0)).toBe(0);
-    expect(formatGenesisFillPct(8200)).toBe(82);
-    expect(formatGenesisFillPct(9950)).toBe(99);
-    expect(formatGenesisFillPct(9999)).toBe(99);
-    expect(formatGenesisFillPct(10_000)).toBe(100);
-    expect(formatGenesisFillPct(10_050)).toBe(101);
-    expect(formatGenesisFillPct(42_000)).toBe(420);
-    expect(formatGenesisEcgBadge("open_seeking_target", 9950)).toBe("● 99% FILLED");
-    expect(formatGenesisEcgBadge("open_seeking_target", 9999)).toBe("● 99% FILLED");
+    // 3. Shared Genesis fill formatter shows 1 decimal below 100% and floors below 10_000 bps (never fakes 100%)
+    expect(formatGenesisFillPct(-50)).toBe("0.0");
+    expect(formatGenesisFillPct(Number.NaN)).toBe("0.0");
+    expect(formatGenesisFillPct(0)).toBe("0.0");
+    expect(formatGenesisFillPct(50)).toBe("0.5");
+    expect(formatGenesisFillPct(150)).toBe("1.5");
+    expect(formatGenesisFillPct(8200)).toBe("82.0");
+    expect(formatGenesisFillPct(9950)).toBe("99.5");
+    expect(formatGenesisFillPct(9999)).toBe("99.9");
+    expect(formatGenesisFillPct(10_000)).toBe("100");
+    expect(formatGenesisFillPct(10_050)).toBe("100.5");
+    expect(formatGenesisFillPct(42_000)).toBe("420");
+    expect(formatGenesisEcgBadge("open_seeking_target", 9950)).toBe("● 99.5% TARGET");
+    expect(formatGenesisEcgBadge("open_seeking_target", 9999)).toBe("● 99.9% TARGET");
 
     // 4. Viewport-clamped portal tooltip auto-flips and never overflows top, bottom, left, or right on any screen
     const bottomTrigger = computeTooltipPosition({
