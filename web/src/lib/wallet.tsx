@@ -41,6 +41,7 @@ import {
   resolveConnectAction,
   resolveSilentReconnectCandidate,
   saveConnectorId,
+  shouldResetAccountOnChange,
   WALLETCONNECT_CONNECTOR_ID,
   type WalletProvider,
 } from "./connectors";
@@ -151,6 +152,7 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
   const suppressDisconnectRef = useRef(false);
   const updateRpcInFlightRef = useRef<Promise<boolean> | null>(null);
   const wcAttemptRef = useRef(0);
+  const addressRef = useRef<Address | null>(null);
 
   const [eip6963Wallets, setEip6963Wallets] = useState<DiscoveredWallet[]>([]);
   const [activeProvider, setActiveProvider] = useState<WalletProvider | null>(null);
@@ -159,6 +161,7 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [walletConnectQrUrl, setWalletConnectQrUrl] = useState<string | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
+  addressRef.current = address;
   const [ethBalanceWei, setEthBalanceWei] = useState<bigint | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [walletRpcHealth, setWalletRpcHealth] = useState<WalletRpcHealth>("ok");
@@ -446,6 +449,8 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
         clearSession();
         return;
       }
+      // Same account re-emitted (e.g. WalletConnect chain switch or permission refresh): keep loaded state & never strand SYNCING...
+      if (!shouldResetAccountOnChange(addressRef.current, nextAddr)) return;
       refreshGuardRef.current.invalidate();
       setWalletError(null);
       setMinerStatus(null);
@@ -528,17 +533,21 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
+      const nextAddr = getAddress(session.address);
+      const accountChanged = shouldResetAccountOnChange(addressRef.current, nextAddr);
       restoredRef.current = true;
-      refreshGuardRef.current.invalidate();
       saveConnectorId(WALLETCONNECT_CONNECTOR_ID);
       setWalletConnectQrUrl(null);
       setConnectModalOpen(false);
-      setMinerStatus(null);
-      setEthBalanceWei(null);
-      setLoadingMiner(true);
+      if (accountChanged) {
+        refreshGuardRef.current.invalidate();
+        setMinerStatus(null);
+        setEthBalanceWei(null);
+        setLoadingMiner(true);
+      }
       setActiveConnectorId(WALLETCONNECT_CONNECTOR_ID);
       setActiveProvider(session.provider);
-      setAddress(getAddress(session.address));
+      setAddress(nextAddr);
       setChainId(session.chainId);
       return true;
     } catch (err) {
@@ -593,16 +602,20 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
         auth,
         openedWindow,
       });
+      const nextAddr = getAddress(session.address);
+      const accountChanged = shouldResetAccountOnChange(addressRef.current, nextAddr);
       restoredRef.current = true;
-      refreshGuardRef.current.invalidate();
       saveConnectorId(EMBEDDED_CONNECTOR_ID);
       setConnectModalOpen(false);
-      setMinerStatus(null);
-      setEthBalanceWei(null);
-      setLoadingMiner(true);
+      if (accountChanged) {
+        refreshGuardRef.current.invalidate();
+        setMinerStatus(null);
+        setEthBalanceWei(null);
+        setLoadingMiner(true);
+      }
       setActiveConnectorId(EMBEDDED_CONNECTOR_ID);
       setActiveProvider(session.provider);
-      setAddress(getAddress(session.address));
+      setAddress(nextAddr);
       setChainId(session.chainId);
       if (auth.strategy === "passkey") setHasStoredEmbeddedPasskey(true);
       return true;
@@ -640,15 +653,19 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
         const parsed = parseChainId(
           await provider.request({ method: "eth_chainId" }).catch(() => null),
         );
+        const nextAddr = getAddress(accounts[0]);
+        const accountChanged = shouldResetAccountOnChange(addressRef.current, nextAddr);
         restoredRef.current = true;
-        refreshGuardRef.current.invalidate();
         saveConnectorId(connectorId);
-        setMinerStatus(null);
-        setEthBalanceWei(null);
-        setLoadingMiner(true);
+        if (accountChanged) {
+          refreshGuardRef.current.invalidate();
+          setMinerStatus(null);
+          setEthBalanceWei(null);
+          setLoadingMiner(true);
+        }
         setActiveConnectorId(connectorId);
         setActiveProvider(provider);
-        setAddress(getAddress(accounts[0]));
+        setAddress(nextAddr);
         setChainId(parsed);
       } catch (err) {
         setWalletError(formatUserError(err, "Wallet connection cancelled."));

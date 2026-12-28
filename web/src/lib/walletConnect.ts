@@ -1,6 +1,11 @@
 import UniversalProvider from "@walletconnect/universal-provider";
 import QRCode from "qrcode";
-import { parseWalletConnectSessionAccount, type WalletProvider } from "./connectors";
+import {
+  parseWalletConnectSessionAccount,
+  resolveWalletConnectNextChainId,
+  shouldResetAccountOnChange,
+  type WalletProvider,
+} from "./connectors";
 
 // Standard public WalletConnect relay project ID used by Thirdweb SDK when no custom ID is provided.
 const DEFAULT_WC_PROJECT_ID = "08c4b07e3ad25f1a27c14a4e8cecb6f0";
@@ -65,11 +70,13 @@ function createWalletConnectEip1193Provider(params: {
   wcProvider: UniversalProvider;
   targetChainId: number;
   initialChainId: number;
+  initialAddress: string;
   rpcUrl: string;
 }): WalletProvider {
   const { wcProvider, targetChainId, rpcUrl } = params;
   const primaryRpcUrl = getPrimaryRpcUrl(rpcUrl);
   let currentChainId = params.initialChainId;
+  let currentAddress: string | null = params.initialAddress;
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 
   const emit = (event: string, payload: unknown) => {
@@ -78,10 +85,15 @@ function createWalletConnectEip1193Provider(params: {
     for (const cb of set) cb(payload);
   };
 
-  wcProvider.setDefaultChain(
-    `eip155:${currentChainId}`,
-    currentChainId === targetChainId ? primaryRpcUrl : undefined,
-  );
+  const syncDefaultChain = (nextId: number) => {
+    currentChainId = nextId;
+    wcProvider.setDefaultChain(
+      `eip155:${nextId}`,
+      nextId === targetChainId ? primaryRpcUrl : undefined,
+    );
+  };
+
+  syncDefaultChain(currentChainId);
 
   let cleaned = false;
   const cleanupSubscriptions = () => {
@@ -89,6 +101,7 @@ function createWalletConnectEip1193Provider(params: {
     cleaned = true;
     wcProvider.removeListener("accountsChanged", onAccountsChanged);
     wcProvider.removeListener("chainChanged", onChainChanged);
+    wcProvider.removeListener("session_update", onSessionUpdate);
     wcProvider.removeListener("disconnect", onDisconnect);
     wcProvider.removeListener("session_delete", onDisconnect);
   };
@@ -101,14 +114,29 @@ function createWalletConnectEip1193Provider(params: {
           )
           .filter((addr): addr is string => Boolean(addr))
       : [];
+    const nextAddr = list[0] ?? null;
+    // UniversalProvider re-emits accountsChanged on every setDefaultChain(); drop no-op repeats.
+    if (!shouldResetAccountOnChange(currentAddress, nextAddr)) return;
+    currentAddress = nextAddr;
     emit("accountsChanged", list);
   };
 
   const onChainChanged = (rawChain: unknown) => {
-    const nextId = parseWcChainId(rawChain);
-    if (nextId === null) return;
-    currentChainId = nextId;
-    emit("chainChanged", `0x${nextId.toString(16)}`);
+    const resolved = resolveWalletConnectNextChainId({
+      reportedChainId: parseWcChainId(rawChain),
+      targetChainId,
+      approvedAccounts: wcProvider.session?.namespaces?.eip155?.accounts,
+    });
+    if (resolved === null || resolved === currentChainId) return;
+    currentChainId = resolved;
+    emit("chainChanged", `0x${resolved.toString(16)}`);
+  };
+
+  const onSessionUpdate = () => {
+    if (currentChainId !== targetChainId && hasApprovedChain(wcProvider, targetChainId)) {
+      syncDefaultChain(targetChainId);
+      emit("chainChanged", `0x${targetChainId.toString(16)}`);
+    }
   };
 
   const onDisconnect = () => {
@@ -119,6 +147,7 @@ function createWalletConnectEip1193Provider(params: {
 
   wcProvider.on("accountsChanged", onAccountsChanged);
   wcProvider.on("chainChanged", onChainChanged);
+  wcProvider.on("session_update", onSessionUpdate);
   wcProvider.on("disconnect", onDisconnect);
   wcProvider.on("session_delete", onDisconnect);
 
@@ -164,32 +193,31 @@ function createWalletConnectEip1193Provider(params: {
         case "wallet_switchEthereumChain": {
           const targetHex = (reqParams[0] as { chainId?: string } | undefined)?.chainId;
           const nextId = parseWcChainId(targetHex) ?? targetChainId;
-          if (hasApprovedChain(wcProvider, nextId)) {
-            currentChainId = nextId;
-            wcProvider.setDefaultChain(
-              `eip155:${nextId}`,
-              nextId === targetChainId ? primaryRpcUrl : undefined,
+          if (!hasApprovedChain(wcProvider, nextId)) {
+            await wcProvider.request(
+              {
+                method: "wallet_switchEthereumChain",
+                params: [{ chainId: `0x${nextId.toString(16)}` }],
+              },
+              `eip155:${currentChainId}`,
             );
-            emit("chainChanged", `0x${nextId.toString(16)}`);
-            return null;
           }
-          await wcProvider.request(
-            {
-              method: "wallet_switchEthereumChain",
-              params: [{ chainId: `0x${nextId.toString(16)}` }],
-            },
-            `eip155:${currentChainId}`,
-          );
-          currentChainId = nextId;
-          wcProvider.setDefaultChain(
-            `eip155:${nextId}`,
-            nextId === targetChainId ? primaryRpcUrl : undefined,
-          );
+          syncDefaultChain(nextId);
           emit("chainChanged", `0x${nextId.toString(16)}`);
           return null;
         }
         case "wallet_addEthereumChain": {
-          return wcProvider.request({ method, params: reqParams }, `eip155:${currentChainId}`);
+          const res = await wcProvider.request(
+            { method, params: reqParams },
+            `eip155:${currentChainId}`,
+          );
+          const targetHex = (reqParams[0] as { chainId?: string } | undefined)?.chainId;
+          const nextId = parseWcChainId(targetHex);
+          if (nextId !== null && hasApprovedChain(wcProvider, nextId)) {
+            syncDefaultChain(nextId);
+            emit("chainChanged", `0x${nextId.toString(16)}`);
+          }
+          return res;
         }
         case "eth_sendTransaction":
         case "eth_signTransaction":
@@ -238,7 +266,7 @@ export async function connectWalletConnectSession(params: {
     await wcProvider.disconnect().catch(() => undefined);
   }
 
-  const chains = params.chainId === 1 ? ["eip155:1"] : [`eip155:${params.chainId}`, "eip155:1"];
+  const chains = [`eip155:${params.chainId}`];
   const handleUri = (uri: string) => {
     params.onDisplayUri(uri);
   };
@@ -273,6 +301,7 @@ export async function connectWalletConnectSession(params: {
     wcProvider,
     targetChainId: params.chainId,
     initialChainId: parsed.chainId,
+    initialAddress: parsed.address,
     rpcUrl: params.rpcUrl,
   });
   return { provider, address: parsed.address, chainId: parsed.chainId };
@@ -295,6 +324,7 @@ export async function autoConnectWalletConnectSession(params: {
       wcProvider,
       targetChainId: params.chainId,
       initialChainId: parsed.chainId,
+      initialAddress: parsed.address,
       rpcUrl: params.rpcUrl,
     });
     return { provider, address: parsed.address, chainId: parsed.chainId };

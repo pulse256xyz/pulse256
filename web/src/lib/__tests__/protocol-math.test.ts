@@ -41,6 +41,8 @@ import {
   parseWalletConnectSessionAccount,
   resolveConnectAction,
   resolveSilentReconnectCandidate,
+  resolveWalletConnectNextChainId,
+  shouldResetAccountOnChange,
   WALLETCONNECT_CONNECTOR_ID,
   type WalletProvider,
 } from "../connectors";
@@ -1661,6 +1663,56 @@ describe("Pulse256 frontend protocol math & cryptography", () => {
       chainId: 1,
     });
     expect(parseWalletConnectSessionAccount(["solana:5eykt:abc", "bad"], 8453)).toBeNull();
+
+    // Same-address accountsChanged re-emit (e.g. WalletConnect chain switch) MUST NOT wipe minerStatus or strand SYNCING...
+    expect(
+      shouldResetAccountOnChange(
+        "0x1111111111111111111111111111111111111111",
+        "0x1111111111111111111111111111111111111111",
+      ),
+    ).toBe(false);
+    expect(
+      shouldResetAccountOnChange(
+        "0xAbCdEf0000000000000000000000000000000001",
+        "0xabcdef0000000000000000000000000000000001",
+      ),
+    ).toBe(false);
+    expect(
+      shouldResetAccountOnChange(
+        "0x1111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222",
+      ),
+    ).toBe(true);
+    expect(shouldResetAccountOnChange(null, "0x1111111111111111111111111111111111111111")).toBe(
+      true,
+    );
+
+    // Multi-chain WC v2 sessions with Base (8453) approved ignore stray chainChanged=1 events from mobile UI
+    expect(
+      resolveWalletConnectNextChainId({
+        reportedChainId: 1,
+        targetChainId: 8453,
+        approvedAccounts: [
+          "eip155:1:0x1111111111111111111111111111111111111111",
+          "eip155:8453:0x1111111111111111111111111111111111111111",
+        ],
+      }),
+    ).toBe(8453);
+    // When Base is NOT approved yet, non-target chainId surfaces SWITCH BASE accurately
+    expect(
+      resolveWalletConnectNextChainId({
+        reportedChainId: 1,
+        targetChainId: 8453,
+        approvedAccounts: ["eip155:1:0x1111111111111111111111111111111111111111"],
+      }),
+    ).toBe(1);
+    expect(
+      resolveWalletConnectNextChainId({
+        reportedChainId: null,
+        targetChainId: 8453,
+        approvedAccounts: [],
+      }),
+    ).toBeNull();
     expect(resolveSilentReconnectCandidate("io.rabby", eipList)).toEqual({
       kind: "browser",
       id: "io.rabby",

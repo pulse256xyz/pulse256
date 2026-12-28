@@ -148,6 +148,37 @@ export function resolveSilentReconnectCandidate(
   return { kind: "browser", id: match.id, provider: match.provider };
 }
 
+/** Returns true only when the active account genuinely changes (ignoring checksum casing). */
+export function shouldResetAccountOnChange(
+  currentAddress: string | null | undefined,
+  nextAddress: string | null | undefined,
+): boolean {
+  const cur = currentAddress?.trim().toLowerCase() || null;
+  const next = nextAddress?.trim().toLowerCase() || null;
+  return cur !== next;
+}
+
+/**
+ * Resolves the active chain for a WalletConnect v2 multi-chain session.
+ * When targetChainId is already approved in the CAIP-25 session namespaces, ignores stray
+ * non-target chainChanged events emitted by mobile wallets browsing another chain in their UI.
+ */
+export function resolveWalletConnectNextChainId(params: {
+  reportedChainId: number | null;
+  targetChainId: number;
+  approvedAccounts: readonly string[] | undefined;
+}): number | null {
+  const { reportedChainId, targetChainId, approvedAccounts } = params;
+  if (reportedChainId === null) return null;
+  if (
+    reportedChainId !== targetChainId &&
+    approvedAccounts?.some((entry) => entry.startsWith(`eip155:${targetChainId}:`))
+  ) {
+    return targetChainId;
+  }
+  return reportedChainId;
+}
+
 /** Parses CAIP-10 WalletConnect accounts ("eip155:8453:0x..."), preferring preferredChainId. */
 export function parseWalletConnectSessionAccount(
   accounts: readonly string[] | undefined,
