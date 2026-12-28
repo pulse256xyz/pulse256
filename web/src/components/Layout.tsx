@@ -295,16 +295,28 @@ export function Layout({ children }: { children: ReactNode }) {
               </span>
               <span className="hidden sm:inline">KECCAK-256</span>
             </div>
-            <TuiAnchor
-              variant="subtle"
-              href={`${APP_CONFIG.explorerBase}/address/${APP_CONFIG.pulseTokenAddress}`}
-              target="_blank"
-              rel="noreferrer"
-              className="-mr-1 shrink-0 px-1 py-0.5 text-[10px] sm:-mr-1.5 sm:px-1.5 sm:py-1 sm:text-[11px]"
-            >
-              <span>CONTRACT</span>
-              <ArrowUpRightIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
-            </TuiAnchor>
+            <div className="flex items-center gap-1 sm:gap-2">
+              <TuiAnchor
+                variant="subtle"
+                href="https://github.com/pulse256xyz/pulse256"
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 px-1 py-0.5 text-[10px] sm:px-1.5 sm:py-1 sm:text-[11px]"
+              >
+                <span>GITHUB</span>
+                <ArrowUpRightIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              </TuiAnchor>
+              <TuiAnchor
+                variant="subtle"
+                href={`${APP_CONFIG.explorerBase}/address/${APP_CONFIG.pulseTokenAddress}`}
+                target="_blank"
+                rel="noreferrer"
+                className="-mr-1 shrink-0 px-1 py-0.5 text-[10px] sm:-mr-1.5 sm:px-1.5 sm:py-1 sm:text-[11px]"
+              >
+                <span>CONTRACT</span>
+                <ArrowUpRightIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              </TuiAnchor>
+            </div>
           </div>
         </footer>
       </div>
