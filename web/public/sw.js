@@ -1,4 +1,4 @@
-const CACHE_NAME = "pulse256-shell-v10";
+const CACHE_NAME = "pulse256-shell-v11";
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest?v=9",
@@ -24,7 +24,13 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+  if (
+    event.request.method !== "GET" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/version.json"
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

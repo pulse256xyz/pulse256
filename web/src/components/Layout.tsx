@@ -2,6 +2,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { APP_CONFIG } from "../lib/contracts";
 import { shortenAddress } from "../lib/format";
+import {
+  dismissAppUpdate,
+  isAppUpdateAvailable,
+  reloadForAppUpdate,
+  subscribeAppUpdate,
+} from "../lib/pwa";
 import { useProtocol } from "../lib/wallet";
 import { AccountDrawer } from "./AccountDrawer";
 import { ConnectWalletModal } from "./ConnectWalletModal";
@@ -37,9 +43,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [copiedRpc, setCopiedRpc] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(() => isAppUpdateAvailable());
   const accountTriggerRef = useRef<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const isPulseRoute = location.pathname === "/pulse";
+
+  useEffect(() => {
+    setUpdateAvailable(isAppUpdateAvailable());
+    return subscribeAppUpdate(() => setUpdateAvailable(isAppUpdateAvailable()));
+  }, []);
 
   useEffect(() => {
     if (!address) setDrawerOpen(false);
@@ -185,6 +197,34 @@ export function Layout({ children }: { children: ReactNode }) {
             )}
           </div>
         </div>
+
+        {/* Non-intrusive PWA / app update strip shown only when a newer build is live */}
+        {updateAvailable ? (
+          <div role="status" className="border-t border-[var(--accent)]/40 bg-[var(--accent-dim)]">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 text-[11px] sm:px-8">
+              <span className="font-bold tracking-wider text-[var(--accent)]">
+                UPDATE AVAILABLE
+              </span>
+              <div className="flex items-center gap-2">
+                <TuiButton
+                  variant="primary"
+                  onClick={reloadForAppUpdate}
+                  className="shrink-0 px-2 py-1 text-[11px]"
+                >
+                  RELOAD
+                </TuiButton>
+                <button
+                  type="button"
+                  onClick={dismissAppUpdate}
+                  aria-label="Dismiss update notification"
+                  className="-mr-1 shrink-0 cursor-pointer px-1 py-1 text-[11px] font-bold text-[var(--accent)] opacity-80 transition-opacity hover:opacity-100"
+                >
+                  [×]
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {/* Mobile wrong-chain strip below header row so the top-right address pill never clips on 375px screens */}
         {address && isWrongChain ? (

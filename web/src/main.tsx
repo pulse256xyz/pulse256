@@ -3,13 +3,17 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import "./globals.css";
-import { initPwaInstallListener } from "./lib/pwa";
+import { initAppUpdateMonitor, initPwaInstallListener } from "./lib/pwa";
 import { ProtocolProvider } from "./lib/wallet";
 import { GenesisPage } from "./pages/GenesisPage";
 import { PulseAppPage } from "./pages/PulseAppPage";
 import { TelemetryPage } from "./pages/TelemetryPage";
 
 initPwaInstallListener();
+
+if (import.meta.env.PROD) {
+  initAppUpdateMonitor();
+}
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {

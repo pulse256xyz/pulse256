@@ -94,7 +94,14 @@ import {
   TELEMETRY_FRESH_WINDOW_MS,
 } from "../format";
 import { computePoWHashJs, solvePulsePoW } from "../pow";
-import { manualInstallInstructions } from "../pwa";
+import {
+  APP_UPDATE_CHECK_COOLDOWN_MS,
+  CHUNK_RELOAD_GUARD_WINDOW_MS,
+  canAutoReloadForChunkError,
+  isNewerBuildVersion,
+  manualInstallInstructions,
+  shouldCheckAppUpdate,
+} from "../pwa";
 import {
   buildInviteUrl,
   buildXShareUrl,
@@ -197,6 +204,23 @@ describe("PWA install fallback guidance", () => {
       "demo.pulse256.xyz",
     ).join(" ");
     expect(desktopCustomHost).toContain("demo.pulse256.xyz");
+  });
+
+  test("PWA update detector rejects malformed versions, enforces check cooldown, and blocks chunk-reload loops", () => {
+    expect(isNewerBuildVersion("m1abc", "m1def")).toBe(true);
+    expect(isNewerBuildVersion("m1abc", "m1abc")).toBe(false);
+    expect(isNewerBuildVersion("m1abc", "  m1abc ")).toBe(false);
+    expect(isNewerBuildVersion("m1abc", "")).toBe(false);
+    expect(isNewerBuildVersion("m1abc", null)).toBe(false);
+    expect(isNewerBuildVersion("", "m1def")).toBe(false);
+
+    const t0 = 1_000_000;
+    expect(shouldCheckAppUpdate(t0 + APP_UPDATE_CHECK_COOLDOWN_MS - 1, t0)).toBe(false);
+    expect(shouldCheckAppUpdate(t0 + APP_UPDATE_CHECK_COOLDOWN_MS, t0)).toBe(true);
+
+    expect(canAutoReloadForChunkError(t0, null)).toBe(true);
+    expect(canAutoReloadForChunkError(t0 + CHUNK_RELOAD_GUARD_WINDOW_MS - 1, t0)).toBe(false);
+    expect(canAutoReloadForChunkError(t0 + CHUNK_RELOAD_GUARD_WINDOW_MS, t0)).toBe(true);
   });
 });
 
