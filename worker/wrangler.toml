@@ -1,0 +1,27 @@
+name = "pulse256-worker"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [
+  { pattern = "pulse256.xyz/api/*", zone_name = "pulse256.xyz" },
+  { pattern = "www.pulse256.xyz/api/*", zone_name = "pulse256.xyz" },
+]
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pulse256-db"
+database_id = "0104bd7f-dcb6-463b-9551-163c177b72d0"
+
+[vars]
+CHAIN_ID = "8453"
+BASE_RPC_URL = "https://base.drpc.org,https://base-rpc.publicnode.com,https://1rpc.io/base,https://mainnet.base.org"
+PULSE_TOKEN_ADDRESS = "0xEcB8241CCb75fCEE5AFd9115AD9750CD3BaDaBcd"
+FEE_CONVERTER_ADDRESS = "0x4F8eEf1342a9D3DcdFD07a43A14d6386C067579E"
+START_BLOCK = "76393239"
+# Off-chain Genesis target cleared now that live Base Mainnet contracts are deployed
+GENESIS_TARGET_TS = ""
+ALLOWED_ORIGINS = "https://pulse256.xyz,https://www.pulse256.xyz,http://localhost:5173,http://127.0.0.1:5173"

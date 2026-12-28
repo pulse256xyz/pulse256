@@ -1,0 +1,571 @@
+@import "tailwindcss";
+
+/* Self-hosted official JetBrains Mono v2.304 WOFF2 — preserves full ->, >=, <= calt ligatures */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+/* Self-hosted Nerd Fonts v3.5.1 Complete Symbols — lazy-loaded via unicode-range ONLY for PUA NerdFont glyphs */
+@font-face {
+  font-family: "NerdFontsSymbols";
+  src: url("/fonts/SymbolsNerdFont-Complete.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+23FB-23FE, U+2665, U+26A1, U+2B58, U+E000-E00A, U+E0A0-E0D7, U+E200-E2A9, U+E300-E3E3,
+    U+E5FA-E6B7, U+E700-E8EF, U+EA60-EC82, U+ED00-EFCE, U+F000-F2FF, U+F300-F381, U+F400-F533,
+    U+F0001-F1AF0;
+}
+
+:root {
+  --bg: #040705;
+  --surface: #080d09;
+  --surface-elevated: #0d160f;
+  --line: #162419;
+  --line-strong: #27442d;
+  --fg: #e8f3eb;
+  --fg-muted: #7b9381;
+  --accent: #2eff6a;
+  --accent-dim: rgba(46, 255, 106, 0.12);
+  --accent-glow: rgba(46, 255, 106, 0.44);
+  --danger: #ff5a5a;
+  --danger-dim: rgba(255, 90, 90, 0.14);
+  --font-mono:
+    "JetBrains Mono", "NerdFontsSymbols", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  overflow-x: clip;
+  font-family: var(--font-mono);
+  font-variant-ligatures: contextual common-ligatures;
+  font-feature-settings:
+    "calt" 1,
+    "liga" 1;
+  background-color: var(--bg);
+  color: var(--fg);
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Native-app PWA shell (iOS & Android standalone): hide scrollbars, lock pinch/overscroll, keep text copyable in inputs/code */
+html.pwa-standalone,
+html.pwa-standalone body,
+html.pwa-standalone #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.pwa-standalone .pwa-app-shell {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.pwa-standalone .pwa-app-shell::-webkit-scrollbar,
+html.pwa-standalone *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html.pwa-standalone input,
+html.pwa-standalone textarea,
+html.pwa-standalone code,
+html.pwa-standalone pre,
+html.pwa-standalone [data-selectable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* Sharp TUI [ ACTION ] physics: bracket bounce-out + solid phosphor invert + CRT flicker */
+@keyframes tui-crt-flicker {
+  0% {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent;
+  }
+  25% {
+    opacity: 0.76;
+    filter: brightness(1.25);
+    text-shadow:
+      -1px 0 var(--accent-glow),
+      1px 0 rgba(255, 255, 255, 0.3);
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(1.08);
+    text-shadow: 0 0 6px var(--accent-glow);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: 0 0 4px var(--accent-glow);
+  }
+}
+
+@keyframes tui-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+    filter: brightness(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes tui-modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tui-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes tui-skeleton-scan {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes tui-pow-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+  50% {
+    opacity: 0.3;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+/* Calm slow-blinking square status block behind active wallet mode (TRADER / MINER) */
+@keyframes tui-mode-blink {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 6px var(--accent-glow);
+  }
+  50% {
+    opacity: 0.22;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+/* Minimalist CRT Biometric ridge animation for Miner Mode idle Pulse Pad */
+@keyframes tui-finger-ridge {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  42% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.72;
+  }
+}
+
+/* Base layout defaults inside @layer components so Tailwind border/padding/bg utilities compose cleanly */
+@layer components {
+  .tui-nf {
+    font-family: "NerdFontsSymbols", var(--font-mono);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tui-brand-ascii {
+    --brand-dark: #197836;
+    --brand-mid: #28d65d;
+    --brand-bright: #6bff98;
+    --brand-hi: #d6ffe3;
+  }
+
+  .tui-brand-ascii:hover,
+  .tui-brand-ascii:focus-visible {
+    --brand-dark: #259e4b;
+    --brand-mid: #4dff83;
+    --brand-bright: #9effba;
+    --brand-hi: #ffffff;
+  }
+
+  .tui-brand-ascii .tui-tone-dark {
+    color: var(--brand-dark);
+    transition: color 140ms ease;
+  }
+
+  .tui-brand-ascii .tui-tone-mid {
+    color: var(--brand-mid);
+    transition: color 140ms ease;
+  }
+
+  .tui-brand-ascii .tui-tone-bright {
+    color: var(--brand-bright);
+    transition: color 140ms ease;
+  }
+
+  .tui-brand-ascii .tui-tone-hi {
+    color: var(--brand-hi);
+    transition: color 140ms ease;
+  }
+
+  .tui-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    padding: 0.45rem 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    background: transparent;
+    border-radius: 0;
+    transition:
+      color 140ms ease,
+      background-color 140ms ease,
+      border-color 140ms ease,
+      opacity 140ms ease;
+  }
+
+  .tui-action .tui-bracket {
+    display: inline-block;
+    transition:
+      transform 190ms cubic-bezier(0.22, 1.45, 0.36, 1),
+      color 140ms ease;
+  }
+
+  .tui-action .tui-bracket-r {
+    letter-spacing: 0;
+  }
+
+  .tui-action .tui-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+  }
+
+  .tui-action-primary {
+    color: var(--accent);
+  }
+
+  .tui-action-secondary {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .tui-action-secondary .tui-bracket {
+    color: var(--fg-muted);
+  }
+
+  .tui-action-subtle {
+    color: var(--fg-muted);
+    font-weight: 600;
+  }
+  .tui-action-subtle[data-active="true"] {
+    background-color: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .tui-action-danger {
+    color: var(--danger);
+  }
+
+  .tui-panel {
+    position: relative;
+    border: 1px solid var(--line);
+    background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  }
+
+  .tui-panel-accent {
+    position: relative;
+    border: 1px solid var(--line-strong);
+    background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+
+  .tui-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+  }
+  .tui-collapse[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .tui-collapse > div {
+    overflow: hidden;
+  }
+}
+
+/*
+ * Interactive hover/focus/active states MUST stay unlayered so solid phosphor background
+ * inversion ALWAYS wins over any resting Tailwind bg-* utilities (never black-on-dark!).
+ */
+.tui-action-primary:not(:disabled):hover,
+.tui-action-primary:not(:disabled):focus-visible,
+.tui-action-primary:not(:disabled):active,
+.tui-action-secondary:not(:disabled):hover,
+.tui-action-secondary:not(:disabled):focus-visible,
+.tui-action-secondary:not(:disabled):active,
+.tui-action-subtle:not(:disabled):hover,
+.tui-action-subtle:not(:disabled):focus-visible,
+.tui-action-subtle:not(:disabled):active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #041006;
+}
+
+.tui-action-secondary:not(:disabled):hover .tui-bracket,
+.tui-action-secondary:not(:disabled):focus-visible .tui-bracket,
+.tui-action-secondary:not(:disabled):active .tui-bracket,
+.tui-action-subtle:not(:disabled):hover .tui-bracket,
+.tui-action-subtle:not(:disabled):focus-visible .tui-bracket,
+.tui-action-subtle:not(:disabled):active .tui-bracket {
+  color: #041006;
+}
+
+.tui-action-danger:not(:disabled):hover,
+.tui-action-danger:not(:disabled):focus-visible,
+.tui-action-danger:not(:disabled):active {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #040705;
+}
+
+.tui-action:not(:disabled):hover .tui-bracket-l,
+.tui-action:not(:disabled):focus-visible .tui-bracket-l,
+.tui-action:not(:disabled):active .tui-bracket-l {
+  transform: translateX(-4px);
+}
+.tui-action:not(:disabled):hover .tui-bracket-r,
+.tui-action:not(:disabled):focus-visible .tui-bracket-r,
+.tui-action:not(:disabled):active .tui-bracket-r {
+  transform: translateX(4px);
+}
+.tui-action:not(:disabled):hover .tui-label,
+.tui-action:not(:disabled):active .tui-label {
+  animation: tui-crt-flicker 220ms steps(2, end) 1;
+}
+.tui-action:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.tui-action:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.tui-page-enter {
+  animation: tui-page-enter 220ms cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
+}
+
+.tui-modal-backdrop {
+  animation: tui-backdrop-enter 160ms ease-out both;
+}
+
+.tui-modal-panel {
+  animation: tui-modal-enter 190ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
+.tui-skeleton {
+  display: inline-block;
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    var(--line) 0%,
+    var(--line-strong) 35%,
+    var(--accent-dim) 50%,
+    var(--line-strong) 65%,
+    var(--line) 100%
+  );
+  background-size: 200% 100%;
+  animation: tui-skeleton-scan 1.35s linear infinite;
+}
+
+.tui-pow-beacon {
+  animation: tui-pow-pulse 520ms steps(2, end) infinite;
+}
+
+.tui-mode-blink {
+  animation: tui-mode-blink 2.2s ease-in-out infinite;
+}
+.tui-action:not(:disabled):hover .tui-mode-blink,
+.tui-action:not(:disabled):focus-visible .tui-mode-blink,
+.tui-action:not(:disabled):active .tui-mode-blink {
+  background-color: #041006;
+  box-shadow: none;
+}
+
+.tui-finger-ridge {
+  animation: tui-finger-ridge 2.4s ease-in-out infinite;
+}
+.tui-finger-ridge-1 {
+  animation-delay: 0ms;
+}
+.tui-finger-ridge-2 {
+  animation-delay: 160ms;
+}
+.tui-finger-ridge-3 {
+  animation-delay: 320ms;
+}
+
+/* Synchronized tactile hover/active feedback on the unified Pulse Pad without shifting layout */
+.tui-pulse-pad:not(:disabled):hover .tui-bracket-l,
+.tui-pulse-pad:not(:disabled):focus-visible .tui-bracket-l,
+.tui-pulse-pad:not(:disabled):active .tui-bracket-l {
+  transform: translateX(-4px);
+}
+.tui-pulse-pad:not(:disabled):hover .tui-bracket-r,
+.tui-pulse-pad:not(:disabled):focus-visible .tui-bracket-r,
+.tui-pulse-pad:not(:disabled):active .tui-bracket-r {
+  transform: translateX(4px);
+}
+.tui-pulse-pad:not(:disabled):hover .tui-pulse-cta-label,
+.tui-pulse-pad:not(:disabled):active .tui-pulse-cta-label {
+  animation: tui-crt-flicker 220ms steps(2, end) 1;
+}
+
+/* Lightweight full-screen terminal boot entrance (pure GPU opacity + transform, unmounts after exit) */
+@keyframes tui-boot-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.12;
+  }
+}
+
+.tui-boot-screen {
+  background-image:
+    radial-gradient(ellipse 65% 48% at 50% 46%, rgba(46, 255, 106, 0.065), transparent 72%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(46, 255, 106, 0.028) 0px,
+      rgba(46, 255, 106, 0.028) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.tui-boot-exit {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.tui-boot-cursor {
+  animation: tui-boot-blink 720ms steps(2, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .tui-action .tui-bracket,
+  .tui-action:not(:disabled):hover .tui-label,
+  .tui-action:not(:disabled):active .tui-label,
+  .tui-page-enter,
+  .tui-modal-backdrop,
+  .tui-modal-panel,
+  .tui-skeleton,
+  .tui-pow-beacon,
+  .tui-mode-blink,
+  .tui-brand-ascii span,
+  .tui-collapse,
+  .tui-finger-ridge,
+  .tui-boot-screen,
+  .tui-boot-cursor,
+  .tui-pulse-pad:not(:disabled):hover .tui-pulse-cta-label,
+  .tui-pulse-pad:not(:disabled):active .tui-pulse-cta-label {
+    animation: none;
+    transition: none;
+  }
+}

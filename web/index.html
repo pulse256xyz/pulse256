@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#040705" />
+    <script>
+      (function () {
+        var standalone =
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          window.navigator.standalone === true;
+        if (!standalone) return;
+        document.documentElement.classList.add("pwa-standalone");
+        var blockZoom = function (e) {
+          e.preventDefault();
+        };
+        document.addEventListener("gesturestart", blockZoom, { passive: false });
+        document.addEventListener("gesturechange", blockZoom, { passive: false });
+        document.addEventListener("gestureend", blockZoom, { passive: false });
+        document.addEventListener(
+          "touchmove",
+          function (e) {
+            if (e.touches && e.touches.length > 1) e.preventDefault();
+          },
+          { passive: false },
+        );
+      })();
+    </script>
+    <title>Pulse256 ($PULSE) — Post-AI / Post-Quantum Hash-Locked Currency</title>
+    <meta
+      name="description"
+      content="21,000,000 hard cap. 0% pre-mine. Hold PULSE in Miner Mode for Hash-Power. Tap a 2-second daily Human Pulse. Sealed by Keccak-256 on Base."
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/JetBrainsMono-Regular.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/JetBrainsMono-Bold.woff2"
+      crossorigin
+    />
+    <link rel="icon" href="/icon.svg?v=9" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png?v=9" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icon-512.png?v=9" />
+    <link rel="manifest" href="/manifest.webmanifest?v=9" crossorigin="use-credentials" />
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--fg)] antialiased selection:bg-[var(--accent)] selection:text-[#051007]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

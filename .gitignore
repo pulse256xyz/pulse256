@@ -1,0 +1,13 @@
+.DS_Store
+AGENTS.md
+devs-only/
+node_modules/
+dist/
+.wrangler/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+*.log
+.env
+.env.local
+.dev.vars

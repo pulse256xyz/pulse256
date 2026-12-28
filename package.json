@@ -1,0 +1,24 @@
+{
+  "name": "pulse256",
+  "private": true,
+  "workspaces": [
+    "web",
+    "worker"
+  ],
+  "scripts": {
+    "dev:web": "bun --cwd web dev",
+    "dev:worker": "bun --cwd worker dev",
+    "build": "bun --cwd web build && bun --cwd worker typecheck",
+    "typecheck": "bun --cwd web typecheck && bun --cwd worker typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test:contracts": "cd contracts && forge test",
+    "test:worker": "bun --cwd worker test",
+    "test:web": "bun --cwd web test",
+    "test": "bun run test:contracts && bun run test:worker && bun run test:web"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.6",
+    "@typescript/native-preview": "latest"
+  }
+}

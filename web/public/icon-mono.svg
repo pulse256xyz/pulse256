@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <style>
+    text {
+      font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      font-size: 19px;
+      font-weight: 400;
+      white-space: pre;
+      font-feature-settings: "calt" 0, "liga" 0;
+    }
+    .d { fill: #7c877f; }
+    .m { fill: #ffffff; }
+    .a { fill: #2eff6a; }
+  </style>
+  <text x="12" y="26" xml:space="preserve"><tspan class="d">┌</tspan><tspan class="m">──────</tspan><tspan class="a">┐</tspan></text>
+  <text x="12" y="45" xml:space="preserve"><tspan class="d">│</tspan> <tspan class="m">┌</tspan><tspan class="d">──┌</tspan> <tspan class="m">│</tspan></text>
+  <text x="12" y="64" xml:space="preserve"><tspan class="d">│</tspan> <tspan class="a">└</tspan><tspan class="m">──</tspan><tspan class="d">┘</tspan> <tspan class="m">│</tspan></text>
+  <text x="12" y="83" xml:space="preserve"><tspan class="d">│</tspan>  <tspan class="m">┌</tspan><tspan class="d">───</tspan><tspan class="m">┘</tspan></text>
+  <text x="12" y="102" xml:space="preserve"><tspan class="d">│</tspan>  <tspan class="m">│</tspan></text>
+  <text x="12" y="121" xml:space="preserve"><tspan class="d">┴──</tspan><tspan class="a">┴</tspan><tspan class="m">─────</tspan></text>
+</svg>
