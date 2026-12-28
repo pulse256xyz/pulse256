@@ -184,6 +184,7 @@ export const APP_CONFIG = {
   explorerBase:
     configuredChainId === 84532 ? "https://sepolia.basescan.org" : "https://basescan.org",
   thirdwebClientId: ((env.VITE_THIRDWEB_CLIENT_ID as string) || "").trim(),
+  walletConnectProjectId: ((env.VITE_WALLETCONNECT_PROJECT_ID as string) || "").trim(),
   genesisTargetTs: parseGenesisTargetTs(env.VITE_GENESIS_TARGET_TS),
 };
 

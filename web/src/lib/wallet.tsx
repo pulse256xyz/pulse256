@@ -41,6 +41,7 @@ import {
   resolveConnectAction,
   resolveSilentReconnectCandidate,
   saveConnectorId,
+  WALLETCONNECT_CONNECTOR_ID,
   type WalletProvider,
 } from "./connectors";
 import {
@@ -70,14 +71,23 @@ declare global {
 }
 
 type ThirdwebWalletModule = typeof import("./thirdwebWallet");
+type WalletConnectModule = typeof import("./walletConnect");
 
 let thirdwebModulePromise: Promise<ThirdwebWalletModule> | null = null;
+let walletConnectModulePromise: Promise<WalletConnectModule> | null = null;
 
 function loadThirdwebModule(): Promise<ThirdwebWalletModule> {
   if (!thirdwebModulePromise) {
     thirdwebModulePromise = import("./thirdwebWallet");
   }
   return thirdwebModulePromise;
+}
+
+function loadWalletConnectModule(): Promise<WalletConnectModule> {
+  if (!walletConnectModulePromise) {
+    walletConnectModulePromise = import("./walletConnect");
+  }
+  return walletConnectModulePromise;
 }
 
 export interface EmbeddedExportSession {
@@ -103,6 +113,10 @@ interface ProtocolContextValue {
   closeConnectModal: () => void;
   connectWith: (connectorId: string) => Promise<void>;
   connectEmbedded: (auth: EmbeddedAuthRequest) => Promise<boolean>;
+  walletConnectUri: string | null;
+  walletConnectQrUrl: string | null;
+  connectWalletConnect: () => Promise<boolean>;
+  cancelWalletConnect: () => void;
   sendEmbeddedEmailCode: (email: string) => Promise<void>;
   getEmbeddedExportSession: () => Promise<EmbeddedExportSession | null>;
   publicClient: PublicClient;
@@ -137,12 +151,15 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
   const switchChainInFlightRef = useRef<Promise<boolean> | null>(null);
   const suppressDisconnectRef = useRef(false);
   const updateRpcInFlightRef = useRef<Promise<boolean> | null>(null);
+  const wcAttemptRef = useRef(0);
 
   const [eip6963Wallets, setEip6963Wallets] = useState<DiscoveredWallet[]>([]);
   const [activeProvider, setActiveProvider] = useState<WalletProvider | null>(null);
   const [activeConnectorId, setActiveConnectorId] = useState<string | null>(null);
   const [hasStoredEmbeddedPasskey, setHasStoredEmbeddedPasskey] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [walletConnectUri, setWalletConnectUri] = useState<string | null>(null);
+  const [walletConnectQrUrl, setWalletConnectQrUrl] = useState<string | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
   const [ethBalanceWei, setEthBalanceWei] = useState<bigint | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
@@ -352,6 +369,28 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
           return;
         }
 
+        if (target.kind === "walletconnect") {
+          const mod = await loadWalletConnectModule();
+          const session = await mod.autoConnectWalletConnectSession({
+            projectId: APP_CONFIG.walletConnectProjectId || undefined,
+            chainId: APP_CONFIG.chainId,
+            rpcUrl: APP_CONFIG.rpcUrl,
+          });
+          if (cancelled || userInteractedRef.current) return;
+          restoredRef.current = true;
+          if (!session) {
+            saveConnectorId(null);
+            return;
+          }
+          setLoadingMiner(true);
+          setEthBalanceWei(null);
+          setActiveConnectorId(WALLETCONNECT_CONNECTOR_ID);
+          setActiveProvider(session.provider);
+          setAddress(getAddress(session.address));
+          setChainId(session.chainId);
+          return;
+        }
+
         const provider = target.provider;
         if (!provider || cancelled || userInteractedRef.current) return;
 
@@ -439,8 +478,87 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     };
   }, [activeProvider]);
 
+  const cancelWalletConnect = useCallback(() => {
+    wcAttemptRef.current += 1;
+    setWalletConnectUri(null);
+    setWalletConnectQrUrl(null);
+    setConnecting(false);
+    setWalletError(null);
+    if (walletConnectModulePromise) {
+      void walletConnectModulePromise.then((mod) => mod.abortWalletConnectPairing());
+    }
+  }, []);
+
   const closeConnectModal = useCallback(() => {
+    wcAttemptRef.current += 1;
+    setWalletConnectUri(null);
+    setWalletConnectQrUrl(null);
+    setConnecting(false);
     setConnectModalOpen(false);
+    if (walletConnectModulePromise) {
+      void walletConnectModulePromise.then((mod) => mod.abortWalletConnectPairing());
+    }
+  }, []);
+
+  const connectWalletConnect = useCallback(async (): Promise<boolean> => {
+    userInteractedRef.current = true;
+    setWalletError(null);
+
+    const attemptId = ++wcAttemptRef.current;
+    setWalletConnectUri(null);
+    setWalletConnectQrUrl(null);
+    setConnecting(true);
+
+    try {
+      const mod = await loadWalletConnectModule();
+      if (attemptId !== wcAttemptRef.current) return false;
+
+      const session = await mod.connectWalletConnectSession({
+        projectId: APP_CONFIG.walletConnectProjectId || undefined,
+        chainId: APP_CONFIG.chainId,
+        rpcUrl: APP_CONFIG.rpcUrl,
+        onDisplayUri: (uri) => {
+          if (attemptId !== wcAttemptRef.current) return;
+          setWalletConnectUri(uri);
+          void mod
+            .renderWalletConnectQrDataUrl(uri)
+            .then((dataUrl) => {
+              if (attemptId === wcAttemptRef.current) setWalletConnectQrUrl(dataUrl);
+            })
+            .catch(() => undefined);
+        },
+      });
+
+      if (attemptId !== wcAttemptRef.current) {
+        void session.provider.disconnect?.().catch(() => undefined);
+        return false;
+      }
+
+      restoredRef.current = true;
+      refreshGuardRef.current.invalidate();
+      saveConnectorId(WALLETCONNECT_CONNECTOR_ID);
+      setWalletConnectUri(null);
+      setWalletConnectQrUrl(null);
+      setConnectModalOpen(false);
+      setMinerStatus(null);
+      setEthBalanceWei(null);
+      setLoadingMiner(true);
+      setActiveConnectorId(WALLETCONNECT_CONNECTOR_ID);
+      setActiveProvider(session.provider);
+      setAddress(getAddress(session.address));
+      setChainId(session.chainId);
+      return true;
+    } catch (err) {
+      if (attemptId !== wcAttemptRef.current) return false;
+      setWalletConnectUri(null);
+      setWalletConnectQrUrl(null);
+      setWalletError(formatUserError(err, "WalletConnect connection cancelled."));
+      return false;
+    } finally {
+      if (attemptId === wcAttemptRef.current) {
+        setConnecting(false);
+      }
+    }
   }, []);
 
   const sendEmbeddedEmailCode = useCallback(async (email: string) => {
@@ -563,13 +681,19 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     suppressDisconnectRef.current = false;
     updateRpcInFlightRef.current = null;
     refreshGuardRef.current.invalidate();
-    if (activeConnectorId !== EMBEDDED_CONNECTOR_ID) {
+    if (
+      activeConnectorId !== EMBEDDED_CONNECTOR_ID &&
+      activeConnectorId !== WALLETCONNECT_CONNECTOR_ID
+    ) {
       void activeProvider
         ?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] })
         .catch(() => undefined);
     }
     void activeProvider?.disconnect?.().catch(() => undefined);
+    wcAttemptRef.current += 1;
     saveConnectorId(null);
+    setWalletConnectUri(null);
+    setWalletConnectQrUrl(null);
     setConnectModalOpen(false);
     setWalletError(null);
     setActiveConnectorId(null);
@@ -649,6 +773,7 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
       !activeProvider ||
       !address ||
       activeConnectorId === EMBEDDED_CONNECTOR_ID ||
+      activeConnectorId === WALLETCONNECT_CONNECTOR_ID ||
       chainId !== APP_CONFIG.chainId ||
       !isDeployedAddress(APP_CONFIG.pulseTokenAddress)
     ) {
@@ -771,6 +896,10 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     closeConnectModal,
     connectWith,
     connectEmbedded,
+    walletConnectUri,
+    walletConnectQrUrl,
+    connectWalletConnect,
+    cancelWalletConnect,
     sendEmbeddedEmailCode,
     getEmbeddedExportSession,
     publicClient,

@@ -38,8 +38,10 @@ import {
   mergeDiscoveredWallet,
   normalizeEip6963Announcement,
   parseRpcQuantityBigInt,
+  parseWalletConnectSessionAccount,
   resolveConnectAction,
   resolveSilentReconnectCandidate,
+  WALLETCONNECT_CONNECTOR_ID,
   type WalletProvider,
 } from "../connectors";
 import {
@@ -1633,6 +1635,32 @@ describe("Pulse256 frontend protocol math & cryptography", () => {
       kind: "embedded",
       id: EMBEDDED_CONNECTOR_ID,
     });
+    expect(resolveSilentReconnectCandidate(WALLETCONNECT_CONNECTOR_ID, [])).toEqual({
+      kind: "walletconnect",
+      id: WALLETCONNECT_CONNECTOR_ID,
+    });
+    expect(
+      parseWalletConnectSessionAccount(
+        [
+          "eip155:1:0x1111111111111111111111111111111111111111",
+          "eip155:8453:0x2222222222222222222222222222222222222222",
+        ],
+        8453,
+      ),
+    ).toEqual({
+      address: "0x2222222222222222222222222222222222222222",
+      chainId: 8453,
+    });
+    expect(
+      parseWalletConnectSessionAccount(
+        ["eip155:1:0x1111111111111111111111111111111111111111"],
+        8453,
+      ),
+    ).toEqual({
+      address: "0x1111111111111111111111111111111111111111",
+      chainId: 1,
+    });
+    expect(parseWalletConnectSessionAccount(["solana:5eykt:abc", "bad"], 8453)).toBeNull();
     expect(resolveSilentReconnectCandidate("io.rabby", eipList)).toEqual({
       kind: "browser",
       id: "io.rabby",

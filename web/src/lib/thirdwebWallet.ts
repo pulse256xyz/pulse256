@@ -29,8 +29,12 @@ function getClient(clientId: string): ThirdwebClient {
   return cachedClient;
 }
 
+function getPrimaryRpcUrl(rpcUrl: string): string {
+  return rpcUrl.split(",")[0]?.trim() || rpcUrl;
+}
+
 function getChain(chainId: number, rpcUrl: string) {
-  return defineChain({ id: chainId, rpc: rpcUrl });
+  return defineChain({ id: chainId, rpc: getPrimaryRpcUrl(rpcUrl) });
 }
 
 function createEmbeddedEip1193Provider(params: {
@@ -40,7 +44,8 @@ function createEmbeddedEip1193Provider(params: {
   rpcUrl: string;
 }): WalletProvider {
   const { wallet, client, chainId, rpcUrl } = params;
-  const thirdwebChain = getChain(chainId, rpcUrl);
+  const primaryRpcUrl = getPrimaryRpcUrl(rpcUrl);
+  const thirdwebChain = getChain(chainId, primaryRpcUrl);
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 
   const emit = (event: string, payload: unknown) => {
@@ -48,6 +53,27 @@ function createEmbeddedEip1193Provider(params: {
     if (!set) return;
     for (const cb of set) cb(payload);
   };
+
+  let cleaned = false;
+  const cleanupSubscriptions = () => {
+    if (cleaned) return;
+    cleaned = true;
+    unsubAccount();
+    unsubChain();
+    unsubDisconnect();
+  };
+
+  const unsubAccount = wallet.subscribe("accountChanged", (nextAccount) => {
+    emit("accountsChanged", nextAccount?.address ? [nextAccount.address] : []);
+  });
+  const unsubChain = wallet.subscribe("chainChanged", (nextChain) => {
+    if (nextChain?.id) emit("chainChanged", `0x${nextChain.id.toString(16)}`);
+  });
+  const unsubDisconnect = wallet.subscribe("disconnect", () => {
+    if (activeWallet === wallet) activeWallet = null;
+    cleanupSubscriptions();
+    emit("disconnect", undefined);
+  });
 
   return {
     on(event: string, cb: (...args: unknown[]) => void) {
@@ -62,6 +88,7 @@ function createEmbeddedEip1193Provider(params: {
       listeners.get(event)?.delete(cb);
     },
     async disconnect() {
+      cleanupSubscriptions();
       try {
         await wallet.disconnect();
       } finally {
@@ -94,7 +121,7 @@ function createEmbeddedEip1193Provider(params: {
         }
         case "eth_sendTransaction": {
           const account = wallet.getAccount();
-          if (!account) throw new Error("Embedded wallet is disconnected.");
+          if (!account) throw new Error("Wallet is disconnected.");
           const raw = (reqParams[0] ?? {}) as {
             to?: string;
             data?: Hex;
@@ -129,12 +156,12 @@ function createEmbeddedEip1193Provider(params: {
         }
         case "personal_sign": {
           const account = wallet.getAccount();
-          if (!account) throw new Error("Embedded wallet is disconnected.");
+          if (!account) throw new Error("Wallet is disconnected.");
           return account.signMessage({ message: { raw: reqParams[0] as Hex } });
         }
         case "eth_signTypedData_v4": {
           const account = wallet.getAccount();
-          if (!account) throw new Error("Embedded wallet is disconnected.");
+          if (!account) throw new Error("Wallet is disconnected.");
           const typed = typeof reqParams[1] === "string" ? JSON.parse(reqParams[1]) : reqParams[1];
           return account.signTypedData(typed);
         }
@@ -146,7 +173,7 @@ function createEmbeddedEip1193Provider(params: {
         }
         default: {
           // Forward read-only JSON-RPC probes (e.g. eth_getCode, eth_blockNumber) directly to our configured RPC
-          const res = await fetch(rpcUrl, {
+          const res = await fetch(primaryRpcUrl, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: reqParams }),

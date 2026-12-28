@@ -33,6 +33,7 @@ export type EmbeddedAuthRequest =
   | { strategy: "email"; email: string; verificationCode: string };
 
 export const EMBEDDED_CONNECTOR_ID = "thirdweb-in-app";
+export const WALLETCONNECT_CONNECTOR_ID = "walletConnect";
 export const INJECTED_CONNECTOR_ID = "injected";
 export const CONNECTOR_STORAGE_KEY = "pulse256:connector";
 
@@ -124,6 +125,7 @@ export function resolveConnectAction(_browserWallets: readonly DiscoveredWallet[
 
 export type SilentReconnectCandidate =
   | { kind: "embedded"; id: typeof EMBEDDED_CONNECTOR_ID }
+  | { kind: "walletconnect"; id: typeof WALLETCONNECT_CONNECTOR_ID }
   | { kind: "browser"; id: string; provider: WalletProvider };
 
 /**
@@ -138,9 +140,39 @@ export function resolveSilentReconnectCandidate(
   if (savedConnectorId === EMBEDDED_CONNECTOR_ID) {
     return { kind: "embedded", id: EMBEDDED_CONNECTOR_ID };
   }
+  if (savedConnectorId === WALLETCONNECT_CONNECTOR_ID) {
+    return { kind: "walletconnect", id: WALLETCONNECT_CONNECTOR_ID };
+  }
   const match = browserWallets.find((w) => w.id === savedConnectorId);
   if (!match) return null;
   return { kind: "browser", id: match.id, provider: match.provider };
+}
+
+/** Parses CAIP-10 WalletConnect accounts ("eip155:8453:0x..."), preferring preferredChainId. */
+export function parseWalletConnectSessionAccount(
+  accounts: readonly string[] | undefined,
+  preferredChainId: number,
+): { address: string; chainId: number } | null {
+  if (!accounts || accounts.length === 0) return null;
+  let fallback: { address: string; chainId: number } | null = null;
+  for (const entry of accounts) {
+    const parts = entry.split(":");
+    if (parts.length !== 3 || parts[0] !== "eip155") continue;
+    const parsedChainId = Number.parseInt(parts[1] ?? "", 10);
+    const addr = parts[2]?.trim() ?? "";
+    if (
+      !Number.isInteger(parsedChainId) ||
+      parsedChainId <= 0 ||
+      !/^0x[0-9a-fA-F]{40}$/.test(addr)
+    ) {
+      continue;
+    }
+    if (parsedChainId === preferredChainId) {
+      return { address: addr, chainId: parsedChainId };
+    }
+    if (!fallback) fallback = { address: addr, chainId: parsedChainId };
+  }
+  return fallback;
 }
 
 export function loadSavedConnectorId(): string | null {
