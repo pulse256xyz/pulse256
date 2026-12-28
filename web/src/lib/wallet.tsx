@@ -113,7 +113,6 @@ interface ProtocolContextValue {
   closeConnectModal: () => void;
   connectWith: (connectorId: string) => Promise<void>;
   connectEmbedded: (auth: EmbeddedAuthRequest) => Promise<boolean>;
-  walletConnectUri: string | null;
   walletConnectQrUrl: string | null;
   connectWalletConnect: () => Promise<boolean>;
   cancelWalletConnect: () => void;
@@ -158,7 +157,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
   const [activeConnectorId, setActiveConnectorId] = useState<string | null>(null);
   const [hasStoredEmbeddedPasskey, setHasStoredEmbeddedPasskey] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
-  const [walletConnectUri, setWalletConnectUri] = useState<string | null>(null);
   const [walletConnectQrUrl, setWalletConnectQrUrl] = useState<string | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
   const [ethBalanceWei, setEthBalanceWei] = useState<bigint | null>(null);
@@ -480,7 +478,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
 
   const cancelWalletConnect = useCallback(() => {
     wcAttemptRef.current += 1;
-    setWalletConnectUri(null);
     setWalletConnectQrUrl(null);
     setConnecting(false);
     setWalletError(null);
@@ -491,7 +488,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
 
   const closeConnectModal = useCallback(() => {
     wcAttemptRef.current += 1;
-    setWalletConnectUri(null);
     setWalletConnectQrUrl(null);
     setConnecting(false);
     setConnectModalOpen(false);
@@ -505,7 +501,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     setWalletError(null);
 
     const attemptId = ++wcAttemptRef.current;
-    setWalletConnectUri(null);
     setWalletConnectQrUrl(null);
     setConnecting(true);
 
@@ -519,7 +514,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
         rpcUrl: APP_CONFIG.rpcUrl,
         onDisplayUri: (uri) => {
           if (attemptId !== wcAttemptRef.current) return;
-          setWalletConnectUri(uri);
           void mod
             .renderWalletConnectQrDataUrl(uri)
             .then((dataUrl) => {
@@ -537,7 +531,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
       restoredRef.current = true;
       refreshGuardRef.current.invalidate();
       saveConnectorId(WALLETCONNECT_CONNECTOR_ID);
-      setWalletConnectUri(null);
       setWalletConnectQrUrl(null);
       setConnectModalOpen(false);
       setMinerStatus(null);
@@ -550,7 +543,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (err) {
       if (attemptId !== wcAttemptRef.current) return false;
-      setWalletConnectUri(null);
       setWalletConnectQrUrl(null);
       setWalletError(formatUserError(err, "WalletConnect connection cancelled."));
       return false;
@@ -692,7 +684,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     void activeProvider?.disconnect?.().catch(() => undefined);
     wcAttemptRef.current += 1;
     saveConnectorId(null);
-    setWalletConnectUri(null);
     setWalletConnectQrUrl(null);
     setConnectModalOpen(false);
     setWalletError(null);
@@ -896,7 +887,6 @@ export function ProtocolProvider({ children }: { children: ReactNode }) {
     closeConnectModal,
     connectWith,
     connectEmbedded,
-    walletConnectUri,
     walletConnectQrUrl,
     connectWalletConnect,
     cancelWalletConnect,

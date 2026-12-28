@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { formatUserError } from "../lib/format";
 import { useProtocol } from "../lib/wallet";
 import { Modal } from "./Modal";
-import { TuiAnchor, TuiButton } from "./TuiAction";
-import { ArrowRightIcon, ArrowUpRightIcon } from "./TuiIcons";
+import { TuiButton } from "./TuiAction";
+import { ArrowRightIcon } from "./TuiIcons";
 
 type EmailStep = "idle" | "enter_email" | "enter_code";
 
@@ -16,7 +16,6 @@ export function ConnectWalletModal() {
     hasStoredEmbeddedPasskey,
     connectWith,
     connectEmbedded,
-    walletConnectUri,
     walletConnectQrUrl,
     connectWalletConnect,
     cancelWalletConnect,
@@ -31,8 +30,6 @@ export function ConnectWalletModal() {
   const [sendingCode, setSendingCode] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [wcOpen, setWcOpen] = useState(false);
-  const [uriCopyStatus, setUriCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const copyTimerRef = useRef<number | null>(null);
   const wcOpenSeqRef = useRef(0);
 
   useEffect(() => {
@@ -44,19 +41,8 @@ export function ConnectWalletModal() {
       setSendingCode(false);
       setLocalError(null);
       setWcOpen(false);
-      setUriCopyStatus("idle");
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-        copyTimerRef.current = null;
-      }
     }
   }, [connectModalOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const busy = connecting || sendingCode;
   const activeError = localError || walletError;
@@ -66,25 +52,9 @@ export function ConnectWalletModal() {
     setLocalError(null);
     clearWalletError();
     setEmailStep("idle");
-    setUriCopyStatus("idle");
     setWcOpen(true);
     const connected = await connectWalletConnect();
     if (!connected && wcOpenSeqRef.current === seq) setWcOpen(false);
-  };
-
-  const handleCopyWcUri = async () => {
-    if (!walletConnectUri) return;
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    try {
-      await navigator.clipboard.writeText(walletConnectUri);
-      setUriCopyStatus("copied");
-    } catch {
-      setUriCopyStatus("failed");
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setUriCopyStatus("idle");
-      copyTimerRef.current = null;
-    }, 1800);
   };
 
   const handleSendCode = async (e: React.FormEvent) => {
@@ -142,7 +112,7 @@ export function ConnectWalletModal() {
 
         {wcOpen ? (
           <div className="space-y-4">
-            <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-col items-center gap-4">
               <div className="flex h-56 w-56 items-center justify-center bg-[#eceeeb] p-2">
                 {walletConnectQrUrl ? (
                   <img
@@ -163,39 +133,6 @@ export function ConnectWalletModal() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <TuiButton
-                type="button"
-                variant="secondary"
-                disabled={!walletConnectUri}
-                onClick={() => void handleCopyWcUri()}
-                className="flex-1 justify-center border border-[var(--line-strong)] py-2 text-xs"
-              >
-                {uriCopyStatus === "copied"
-                  ? "COPIED"
-                  : uriCopyStatus === "failed"
-                    ? "COPY FAILED"
-                    : "COPY URI"}
-              </TuiButton>
-              {walletConnectUri ? (
-                <TuiAnchor
-                  variant="primary"
-                  href={walletConnectUri}
-                  className="flex-1 justify-center border border-[var(--accent)] bg-[var(--accent-dim)] py-2 text-xs"
-                >
-                  <span>OPEN WALLET</span>
-                  <ArrowUpRightIcon className="h-3.5 w-3.5 shrink-0" />
-                </TuiAnchor>
-              ) : null}
-            </div>
-            <span className="sr-only" role="status">
-              {uriCopyStatus === "copied"
-                ? "WalletConnect URI copied"
-                : uriCopyStatus === "failed"
-                  ? "Copy failed"
-                  : ""}
-            </span>
-
             <div className="flex justify-start border-t border-[var(--line)] pt-4">
               <TuiButton
                 type="button"
@@ -203,7 +140,6 @@ export function ConnectWalletModal() {
                 onClick={() => {
                   wcOpenSeqRef.current += 1;
                   setWcOpen(false);
-                  setUriCopyStatus("idle");
                   cancelWalletConnect();
                 }}
                 className="-ml-3 px-3 py-2 text-xs"
