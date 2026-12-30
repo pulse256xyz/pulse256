@@ -7,6 +7,7 @@ import { HeroAsciiFigure } from "../components/HeroAsciiFigure";
 import { InstallApp } from "../components/InstallApp";
 import { MobileAppPreview } from "../components/MobileAppPreview";
 import { ProtocolFlowVisual } from "../components/ProtocolFlowVisual";
+import { QuantumExposureChecker } from "../components/QuantumExposureChecker";
 import { SecretBackupModal } from "../components/SecretBackupModal";
 import { pushToast } from "../components/Toast";
 import { Tooltip } from "../components/Tooltip";
@@ -927,7 +928,10 @@ export function GenesisPage() {
         </div>
       </section>
 
-      {/* 3. Animated Interactive Protocol Flow */}
+      {/* 3. Interactive Client-Side Wallet Quantum Exposure Checker */}
+      <QuantumExposureChecker onJumpToGenesis={handleJumpToGenesis} />
+
+      {/* 4. Animated Interactive Protocol Flow */}
       <ProtocolFlowVisual />
 
       {/* 4. Security Comparison, PQC Landscape, Threat Model, Sources & FAQ */}

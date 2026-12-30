@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Layout } from "./components/Layout";
 import "./globals.css";
 import { initAppUpdateMonitor, initPwaInstallListener } from "./lib/pwa";
@@ -24,6 +24,14 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("Missing #root mount element");
 
+function CheckRouteRedirect() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const target = params.get("check") || params.get("addr");
+  const next = target ? `/?check=${encodeURIComponent(target)}#check` : "/#check";
+  return <Navigate to={next} replace />;
+}
+
 createRoot(rootEl).render(
   <StrictMode>
     <BrowserRouter>
@@ -36,6 +44,7 @@ createRoot(rootEl).render(
             <Route path="/economy" element={<TelemetryPage />} />
             <Route path="/telemetry" element={<Navigate to="/economy" replace />} />
             <Route path="/security" element={<Navigate to="/#security" replace />} />
+            <Route path="/check" element={<CheckRouteRedirect />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

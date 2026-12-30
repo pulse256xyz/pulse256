@@ -118,7 +118,7 @@ export function buildXShareUrl(params: {
       ? ` (${Math.round(params.fillPct)}% filled — 24h overflow live)`
       : "";
   const text = genesisLive
-    ? `Joining the Pulse256 ($PULSE) Genesis Pulse on Base${fillTag} — 0% pre-mine, 100% ETH permanently burned into LP, Keccak-256 Quantum Rescue.\n\nUse my link for 4.5% Miner entry (vs 5% standard) forever:`
+    ? `Joining the Pulse256 Genesis Pulse on Base${fillTag}: 0% pre-mine, 100% ETH permanently burned into LP, Keccak-256 Quantum Rescue.\n\nUse my link for 4.5% Miner entry (vs 5% standard) forever:`
     : "Mining $PULSE on Base — 21M hard cap, 0% pre-mine, Keccak-256 hash-locked Miner Mode.\n\nEnter Miner Mode at 4.5% fee (vs 5% standard) forever via my link:";
   const qs = new URLSearchParams({ text, url: inviteUrl });
   return `https://x.com/intent/tweet?${qs.toString()}`;
